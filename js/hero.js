@@ -172,7 +172,11 @@ lj.hero = (() => {
       lj.hero.gear.pickup(lj.items.makeItem());
       lj.realm.clearTile(tile);
       lj.scene.eraseTileItem(tile);
-      isBusy = false;
+      // A chest that completed the legendary set has won the game, but the win
+      // screen and ascend() only follow 300ms later (gear.legendary.add). Stay
+      // busy until then: a fight started in that gap would end after ascend(),
+      // unlock the hero again and repaint the dungeon over the win screen.
+      isBusy = lj.hero.gear.legendary.fullLegendarySet();
       creaturesAndItems = lj.realm.getChestsAndMonsters(currentRoom);
     } else if (type === "Enemy") {
       var enemy = lj.enemy.get(
