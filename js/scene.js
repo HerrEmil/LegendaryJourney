@@ -46,8 +46,12 @@ lj.scene = (() => {
   let currentTiles = null;
   let room = null;
   let creaturesAndItems = null;
+  let gameOverTimer = null;
 
   function reset() {
+    // A restart can land before the game-over repaint of the previous death;
+    // left pending it would paint a corpse over the new realm.
+    clearTimeout(gameOverTimer);
     lj.hero.reset();
     lj.realm.makeRealm(1);
     currentRoom = null;
@@ -266,7 +270,7 @@ lj.scene = (() => {
     paint(tile, isDead);
 
     if (isDead) {
-      setTimeout(() => {
+      gameOverTimer = setTimeout(() => {
         paintGameOver(tile);
       }, 1000);
     }
