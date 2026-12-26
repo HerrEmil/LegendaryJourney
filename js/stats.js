@@ -297,7 +297,8 @@ window.lj = lj || {};
     } else {
       this.itemLevel = level;
     }
-    if (!id) {
+    // Only a MISSING id asks for a random affix: 0 is the pool's first entry.
+    if (id === undefined) {
       this.prefix = rng(0, lj.stats.prefixes.length - 1);
     } else {
       this.prefix = id;
@@ -326,7 +327,8 @@ window.lj = lj || {};
     } else {
       this.itemLevel = level;
     }
-    if (!id) {
+    // Only a MISSING id asks for a random affix: 0 is the pool's first entry.
+    if (id === undefined) {
       this.suffix = rng(0, lj.stats.suffixes.length - 1);
     } else {
       this.suffix = id;
