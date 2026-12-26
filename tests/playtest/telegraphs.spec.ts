@@ -127,7 +127,7 @@ test("arriving in a realm announces its biome", async ({ page }) => {
 const REAL_FIGHTS = [
   {
     // The Molten Reaver sunders on EVERY swing it takes — nothing to force.
-    name: "The Molten Reaver",
+    name: "Molten Reaver",
     grade: "M",
     realm: 8,
     phrase: "cleaves through your armor!",
@@ -145,7 +145,7 @@ const REAL_FIGHTS = [
     // worst-case first swing (an "Angry" agi-doubling mod + crit at realm 10
     // tops out ~1.5k), and surviving multiple flurrying turns is what stresses
     // the once-per-fight dedupe.
-    name: "The Flarebrand Duelist",
+    name: "Flarebrand Duelist",
     grade: "F",
     realm: 10,
     phrase: "blurs into a flurry of blows!",

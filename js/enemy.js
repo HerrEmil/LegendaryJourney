@@ -271,7 +271,7 @@ lj.enemy.mods = [];
   col["red"].b = new mon([3, 1, 33, 0, 1, 4, 1], "Magma Golem"); // slow molten wall
   col["red"].c = new mon([1, 8, 36, 1, 3, 1, 4], "Cinder Sprite"); // evasive crit-critter
   col["red"].d = new mon([3, 4, 48, 1, 1, 6, 1], "Ashen Warlock"); // armored caster
-  col["red"].B = new mon([7, 8, 93, 1, 3, 5, 2], "The Emberlord"); // emberdeep boss
+  col["red"].B = new mon([7, 8, 93, 1, 3, 5, 2], "Emberlord"); // emberdeep boss
 
   //Red apex — "The Cinderwyrm": the first NEW boss carrying an ACTUAL combat
   //mechanic rather than a bigger stat block. From realm 5 on (always the clamped
@@ -291,7 +291,7 @@ lj.enemy.mods = [];
   //is deliberate, not a no-op: an A/B (same boss, enrage off vs on) swings the
   //win rate ~5pt (33.5% -> 28.4% at 8000 runs), so the mechanic is load-bearing
   //and merely balanced against the gentler base (see scripts/balance-baseline.json).
-  col["red"].T = new mon([5, 7, 95, 1, 3, 5, 2], "The Cinderwyrm", {
+  col["red"].T = new mon([5, 7, 95, 1, 3, 5, 2], "Cinderwyrm", {
     type: "enrage",
     threshold: 0.4, // enrages below 40% HP
     damageMult: 1.5, // +50% strength & agility while enraged
@@ -319,7 +319,7 @@ lj.enemy.mods = [];
   //Cinderwyrm's ~38.5%, so alternating the two by realm parity (deep runs meet
   //both) leaves the shipped --check ~39% — essentially the pre-Warden baseline.
   //See scripts/balance-baseline.json.
-  col["red"].W = new mon([5, 7, 82, 1, 3, 5, 2], "The Obsidian Warden", {
+  col["red"].W = new mon([5, 7, 82, 1, 3, 5, 2], "Obsidian Warden", {
     type: "ward",
     interval: 3, // raises a barrier that absorbs every 3rd landed hero blow
   });
@@ -351,7 +351,7 @@ lj.enemy.mods = [];
   //three by size % 3 (deep runs meet every apex) leaves the shipped --check ~38%
   //(37.7% at 6000 runs) — essentially the pre-Colossus baseline. See
   //scripts/balance-baseline.json.
-  col["red"].S = new mon([5, 7, 82, 1, 3, 5, 2], "The Searing Colossus", {
+  col["red"].S = new mon([5, 7, 82, 1, 3, 5, 2], "Searing Colossus", {
     type: "thorns",
     fraction: 0.2, // sears back 20% of every blow the hero lands (min-blow safe)
   });
@@ -385,7 +385,7 @@ lj.enemy.mods = [];
   //is dead level with the Cinderwyrm 38.9% / Warden 38.5% / Colossus 38.2%, so
   //rotating all four by size % 4 (deep runs meet every apex) leaves the shipped
   //--check ~38%. See scripts/balance-baseline.json.
-  col["red"].M = new mon([5, 7, 82, 1, 3, 5, 2], "The Molten Reaver", {
+  col["red"].M = new mon([5, 7, 82, 1, 3, 5, 2], "Molten Reaver", {
     type: "sunder",
     fraction: 0.7, // ignores 70% of the hero's armor on each of its swings
   });
@@ -432,7 +432,7 @@ lj.enemy.mods = [];
   //what makes the back half genuinely lethal. Rotating all five by size % 5 (deep
   //runs meet every apex) leaves the shipped --check ~37% (essentially the
   //pre-Headsman baseline ~37.15%, within noise). See scripts/balance-baseline.json.
-  col["red"].H = new mon([5, 7, 82, 1, 3, 5, 2], "The Pyre Headsman", {
+  col["red"].H = new mon([5, 7, 82, 1, 3, 5, 2], "Pyre Headsman", {
     type: "execute",
     threshold: 0.55, // executes while the hero is below 55% of its max HP
     damageMult: 2.0, // doubles strength & agility while executing (the kill blow)
@@ -468,7 +468,7 @@ lj.enemy.mods = [];
   //scripts/balance-baseline.json / scripts/content-backlog.json for the numbers.
   //Rotating all six by size % 6 (deep runs meet every apex) leaves the shipped
   //--check ~37% (essentially the pre-Duelist baseline, within noise).
-  col["red"].F = new mon([5, 7, 82, 1, 3, 5, 2], "The Flarebrand Duelist", {
+  col["red"].F = new mon([5, 7, 82, 1, 3, 5, 2], "Flarebrand Duelist", {
     type: "tempo",
     chance: 300, // per-mille (of 1000) chance to follow a blow with a 2nd strike
   });
