@@ -39,7 +39,7 @@ lj.battleLog = (() => {
   function heroKilled(monster) {
     const message1 = `You were killed by the ${monster} :(`;
     printMessage(message1);
-    printMessage('<br/><div class="btn restart">Try again!</div>');
+    printMessage('<br/><button type="button" class="btn restart">Try again!</button>');
   }
 
   function levelComplete(level) {
@@ -50,7 +50,7 @@ lj.battleLog = (() => {
   function gameComplete() {
     printMessage("You completed the game! :D");
     printMessage("You are AWESOME! Congratulations!");
-    printMessage('<br/><div class="btn restart">Play again!</div>');
+    printMessage('<br/><button type="button" class="btn restart">Play again!</button>');
   }
 
   // The apex mechanics fire silently: a warded blow just reads 0, a sundered

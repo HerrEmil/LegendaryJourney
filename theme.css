@@ -51,14 +51,18 @@ body {
 }
 
 	.btn {
+		background: transparent;
 		border: 1px solid #37649b;
 		color: #fff;
 		cursor: pointer;
 		display: inline-block;
-		/*font-family: 'helvetica', 'arial', 'sans-serif';
-		font-size: 0.9em;*/
+		font: inherit;
 		padding:4px 10px;
 		text-transform: uppercase;
+	}
+	.btn:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: -2px;
 	}
 	.btn-start {
 		position: absolute;

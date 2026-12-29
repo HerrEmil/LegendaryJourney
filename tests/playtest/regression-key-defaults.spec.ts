@@ -1,6 +1,39 @@
 import { test, expect } from "@playwright/test";
 import { boot } from "./harness";
 
+test("keyboard players can start and retry after defeat", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: /^start$/i })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#healthBarBox")).toBeVisible();
+
+  await page.evaluate(() => {
+    const { hero, battleLog } = (window as any).lj;
+    hero.stats.hurt(1e9);
+    battleLog.heroKilled("Test Boss");
+  });
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: /^try again!$/i })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#stay")).toHaveText("100/100");
+  await expect(page.locator("#battleLog")).toBeEmpty();
+});
+
+test("keyboard players can replay after victory", async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const { hero, items } = (window as any).lj;
+    for (const slot of Object.keys(hero.gear.equipped)) {
+      hero.gear.equip(items.makeItem(1, slot, "legendary"));
+    }
+  });
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: /^play again!$/i })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#battleLog")).toBeEmpty();
+});
+
 // Regression: the game swallowed every key press on the page.
 //
 // The bug: the keydown handler in lib/game.js called event.preventDefault()
