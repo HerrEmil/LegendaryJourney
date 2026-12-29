@@ -12,12 +12,13 @@
 //   node scripts/selfplay.mjs                 pretty summary over RUNS games
 //   node scripts/selfplay.mjs --runs 1000     override game count
 //   node scripts/selfplay.mjs --check         also enforce balance-baseline.json
+//   node scripts/selfplay.mjs --spawned       diagnostic using generated rooms
 //   node scripts/selfplay.mjs --json          machine-readable one-line result
+//   node --test tests/selfplay.test.mjs       exercise the diagnostic
 //
-// The spatial dungeon layer (door navigation, exact tile positions) is the
-// only thing abstracted away; enemy stats, item rolls, gear scoring, quality
-// rolls and the turn-by-turn duel are all executed by the shipped code, so
-// the win rate tracks the real content balance.
+// The historical reference rolls synthetic encounters. In particular it rolls
+// four rooms for the one-room first realm. --spawned uses the final tile counts
+// on one direct route. Both models approximate pacing and encounter order.
 
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -139,15 +140,39 @@ function maxHp(lj) {
   return 100 + lj.hero.stats.get().hp * 5;
 }
 
-// Real spawn counts from realm.js spawnChestsAndMonsters.
-function rollEnemies(lj) {
-  return lj.util.randomInterval(1, 4) + 4; // 5..8
+// Preserve the original draw order, including rolling each grade at fight time.
+function* referenceRooms(lj, size) {
+  for (let room = 0; room < roomsPerRealm(size); room += 1) {
+    yield {
+      enemies: lj.util.randomInterval(1, 4) + 4,
+      chests: lj.util.randomInterval(1, 2) + 4,
+      grade: () => ["a", "b", "c", "d"][lj.util.randomInterval(0, 3)],
+    };
+  }
 }
-function rollChests(lj) {
-  return lj.util.randomInterval(1, 2) + 4; // 5..6
-}
-function rollGrade(lj) {
-  return ["a", "b", "c", "d"][lj.util.randomInterval(0, 3)];
+
+// Walk north, then along the top row to the known boss. Clear each room
+// once. Spawn attempts can overwrite one another, so count only final tiles.
+// The shared boss fight below handles the boss separately, after the room.
+export function* spawnedRooms(lj, size) {
+  const boss = lj.realm.getBossRoom();
+  let room = lj.realm.getCurrentRoom();
+  while (true) {
+    const tiles = lj.realm.getChestsAndMonsters(room).flat();
+    const expectedBoss = room === boss ? lj.enemy.bossGradeForRealm(size) : "";
+    if (tiles.filter(lj.enemy.isBoss).join("") !== expectedBoss) {
+      throw new Error(`Unexpected boss placement in realm ${size}, room ${room}`);
+    }
+    const grades = tiles.filter((tile) => ["a", "b", "c", "d"].includes(tile));
+    yield {
+      enemies: grades.length,
+      chests: tiles.filter((tile) => tile === "C").length,
+      grade: (i) => grades[i],
+    };
+    if (room === boss) return;
+    room += room >= size ? -size : Math.sign(boss - room);
+    lj.realm.enterRoom(room);
+  }
 }
 
 // Recover toward the patience target before engaging (walking cleared floor).
@@ -166,7 +191,7 @@ function resolveFight(lj, enemy) {
   return fight.outcome.actor === "hero" && lj.hero.stats.health > 0;
 }
 
-function playthrough(lj) {
+function playthrough(lj, rooms) {
   lj.hero.gear.clear(); // resets equipped, legendary slots, inventory, health
   const full = () => lj.hero.gear.legendary.fullLegendarySet();
 
@@ -175,9 +200,7 @@ function playthrough(lj) {
     lj.hero.stats.heal(1e9); // realm-entry full heal (mirrors levelUp/reset)
     const family = familyForRealm(lj, size);
 
-    for (let room = 0; room < roomsPerRealm(size); room += 1) {
-      const enemies = rollEnemies(lj);
-      const chests = rollChests(lj);
+    for (const { enemies, chests, grade } of rooms(lj, size)) {
       const slots = Math.max(enemies, chests);
       // Interleave loot and combat the way a room mixes them spatially, so
       // fresh gear can help the very next fight.
@@ -187,7 +210,7 @@ function playthrough(lj) {
           if (full()) return { win: true, size, cause: "legendary-set" };
         }
         if (i < enemies) {
-          const enemy = lj.enemy.get(family, rollGrade(lj));
+          const enemy = lj.enemy.get(family, grade(i));
           if (!resolveFight(lj, enemy)) {
             return { win: false, size, cause: "died-room" };
           }
@@ -332,9 +355,8 @@ export function checkRooms({ sizes = [1, 2, 3, 4, 6], samples = 400 } = {}) {
       }
     }
   }
-  // The boss arena is selfplay-blind (playthrough never calls makeRoom), so this
-  // is the only automated proof it is wired: if we never saw a boss room, the
-  // getter is missing or the arena is unreachable.
+  // The reference sim ignores room contents. If we never saw a boss room,
+  // the getter is missing or the arena is unreachable.
   if (bossRoomsChecked === 0) {
     problems.push("no boss rooms were sampled (getBossRoom missing?)");
   }
@@ -345,25 +367,26 @@ export function checkRooms({ sizes = [1, 2, 3, 4, 6], samples = 400 } = {}) {
 // Runner
 // ---------------------------------------------------------------------------
 function parseArgs(argv) {
-  const args = { runs: DEFAULT_RUNS, check: false, json: false, rooms: false };
+  const args = { runs: DEFAULT_RUNS, check: false, json: false, rooms: false, spawned: false };
   for (let i = 2; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--check") args.check = true;
     else if (a === "--json") args.json = true;
     else if (a === "--rooms") args.rooms = true;
+    else if (a === "--spawned") args.spawned = true;
     else if (a === "--runs") args.runs = parseInt(argv[++i], 10);
   }
   return args;
 }
 
-function run(runs) {
+function run(runs, rooms) {
   const lj = loadGame();
   let wins = 0;
   const causes = {};
   let realmSum = 0;
   let realmMax = 0;
   for (let i = 0; i < runs; i += 1) {
-    const r = playthrough(lj);
+    const r = playthrough(lj, rooms);
     if (r.win) wins += 1;
     causes[r.cause] = (causes[r.cause] || 0) + 1;
     realmSum += r.size;
@@ -394,10 +417,14 @@ function reportRooms(rc) {
 
 function main() {
   const args = parseArgs(process.argv);
+  if (args.spawned && (args.check || args.rooms)) {
+    console.error("--spawned is a separate diagnostic. Run --check or --rooms separately.");
+    process.exit(1);
+  }
 
   const baselinePath = join(ROOT, "scripts", "balance-baseline.json");
   let baseline = null;
-  if (existsSync(baselinePath)) {
+  if (!args.spawned && existsSync(baselinePath)) {
     baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
   }
 
@@ -410,13 +437,17 @@ function main() {
     return;
   }
 
-  const res = run(args.runs);
+  const res = run(args.runs, args.spawned ? spawnedRooms : referenceRooms);
+  if (args.spawned) res.model = "spawned";
 
   if (args.json) {
     console.log(JSON.stringify(res));
   } else {
     const pct = (n) => `${(n * 100).toFixed(1)}%`;
     console.log(`Legendary Journey self-play — ${res.runs} playthroughs`);
+    if (args.spawned) {
+      console.log("  spawned rooms, direct route to known boss, simulated encounter order");
+    }
     console.log(`  win rate : ${pct(res.winRate)} (${res.wins}/${res.runs})`);
     console.log(`  avg realm: ${res.avgRealm.toFixed(2)}  (deepest ${res.maxRealm})`);
     console.log(`  outcomes : ${JSON.stringify(res.causes)}`);
