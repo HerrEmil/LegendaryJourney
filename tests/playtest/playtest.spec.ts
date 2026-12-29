@@ -152,3 +152,26 @@ test("every generated dungeon room is fully connected (boss + all tiles reachabl
   expect(result.bossUnreachable, "boss must be reachable from spawn (else unwinnable)").toBe(0);
   expect(result.tileUnreachable, "no monster/chest should be walled off").toBe(0);
 });
+
+test("arrow input before Start and while loading waits for the first room", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/");
+  await page.keyboard.press("ArrowRight");
+  await page.locator(".btn-start").click();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#healthBarBox")).not.toHaveClass(/hidden/);
+  expect(errors).toEqual([]);
+});
+
+test("painting a room leaves the caller's canvas state intact", async ({ page }) => {
+  await boot(page);
+  const alpha = await page.evaluate(() => {
+    const { context, scene } = (window as any).lj;
+    context.save();
+    context.globalAlpha = 0.5;
+    scene.paint([5, 9]);
+    context.restore();
+    return context.globalAlpha;
+  });
+  expect(alpha).toBe(1);
+});

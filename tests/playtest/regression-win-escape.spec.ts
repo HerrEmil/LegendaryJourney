@@ -98,3 +98,20 @@ test("completing the legendary set locks the hero until the win screen", async (
 
   expect(errors, `unexpected errors: ${errors.join(" | ")}`).toEqual([]);
 });
+
+test("Play again cancels the previous game's pending win screen", async ({ page }) => {
+  await boot(page);
+  const fresh = await page.evaluate(() => {
+    const { hero, items } = (window as any).lj;
+    for (const slot of Object.keys(hero.gear.equipped)) {
+      hero.gear.equip(items.makeItem(1, slot, "legendary"));
+    }
+    // Click as soon as the log offers Play again, before the delayed repaint.
+    document.querySelector<HTMLElement>(".btn.restart")!.click();
+    return document.querySelector("canvas")!.toDataURL();
+  });
+  await expect(page.locator("#battleLog")).toBeEmpty();
+  await page.waitForTimeout(500);
+  const later = await page.evaluate(() => document.querySelector("canvas")!.toDataURL());
+  expect(later === fresh, "the restarted realm stays visible").toBe(true);
+});

@@ -92,16 +92,8 @@ lj.hero = (() => {
   }
 
   function move(tile) {
-    let type;
-
-    try {
-      type = room[tile[0]][tile[1]];
-    } catch (err) {
-      move(currentTile);
-      return;
-    }
-
-    // Find out what type of tile we're moving to
+    // Stepping back out from the edge of a room uses the door we stand on.
+    const type = room[tile[0]]?.[tile[1]] ?? room[currentTile[0]][currentTile[1]];
     switch (type) {
       case "#":
         return;
@@ -124,9 +116,6 @@ lj.hero = (() => {
       case "R":
         currentTile[0] = 0;
         lj.scene.exit(type);
-        break;
-      default:
-        move(currentTile);
         break;
     }
   }
@@ -241,8 +230,8 @@ lj.hero = (() => {
     let col;
     let nextTile;
 
-    // We ain't going anywhere if busy looting or fighting
-    if (isBusy) return;
+    // Arrow keys are bound before the player starts the first realm.
+    if (!room || isBusy) return;
 
     // Is the hero turned in the right direction?
     if (dir !== currentDir) turn(dir);

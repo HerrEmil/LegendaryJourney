@@ -49,8 +49,7 @@ lj.scene = (() => {
   let gameOverTimer = null;
 
   function reset() {
-    // A restart can land before the game-over repaint of the previous death;
-    // left pending it would paint a corpse over the new realm.
+    // The restart button is available before either end screen is painted.
     clearTimeout(gameOverTimer);
     lj.hero.reset();
     lj.realm.makeRealm(1);
@@ -94,174 +93,69 @@ lj.scene = (() => {
       row = [];
       for (let colCtr = 0; colCtr < 11; colCtr++) {
         const tileId = spriteMap[room[colCtr][rowCtr]];
-        const sourceX = (tileId[1] + Math.floor(Math.random() * 4)) * 32;
-        const sourceY = tileId[0] * 32;
-        row.push([sourceX, sourceY]);
+        row.push([tileId[0], tileId[1] + Math.floor(Math.random() * 4)]);
       }
       tiles.push(row);
     }
     return tiles;
   }
 
-  function paint(tile, isDead) {
-    const spriteImage = lj.getImage("sprite.png");
+  // Sprite coordinates in the sheet are [row, column]. drawImage does not
+  // change any canvas state, so only the end-screen lettering needs save/restore.
+  function drawSprite(image, [row, column], x, y) {
+    lj.context.drawImage(image, column * 32, row * 32, 32, 32, x * 32, y * 32, 32, 32);
+  }
 
-    // Paint scene
-    for (let rowCtr = 0; rowCtr < 11; rowCtr++) {
-      for (let colCtr = 0; colCtr < 11; colCtr++) {
-        lj.context.save();
-        lj.context.drawImage(
-          spriteImage,
-          currentTiles[rowCtr][colCtr][0],
-          currentTiles[rowCtr][colCtr][1],
-          32,
-          32,
-          colCtr * 32,
-          rowCtr * 32,
-          32,
-          32
-        );
-        lj.context.restore();
-        lj.context.save();
-        const itemSymbol = creaturesAndItems[colCtr][rowCtr];
-        const itemId = spriteMap[itemSymbol];
-        const itmX = Math.floor(itemId[1]) * 32;
-        const itmY = Math.floor(itemId[0]) * 32;
-        if (itemSymbol !== "#" && itemSymbol !== " ") {
-          lj.context.save();
-          lj.context.drawImage(
-            spriteImage,
-            itmX,
-            itmY,
-            32,
-            32,
-            colCtr * 32,
-            rowCtr * 32,
-            32,
-            32
-          );
-          lj.context.restore();
+  function paintRoom(image, withItems) {
+    for (let y = 0; y < 11; y++) {
+      for (let x = 0; x < 11; x++) {
+        drawSprite(image, currentTiles[y][x], x, y);
+        const item = creaturesAndItems[x][y];
+        if (withItems && item !== "#" && item !== " ") {
+          drawSprite(image, spriteMap[item], x, y);
         }
       }
     }
+  }
 
-    // Paint hero
-    if (!isDead) {
-      lj.context.save();
-      lj.context.drawImage(
-        spriteImage,
-        8 * 32,
-        0 * 32,
-        32,
-        32,
-        tile[0] * 32,
-        tile[1] * 32,
-        32,
-        32
-      );
-      lj.context.restore();
-    }
+  function paint(tile, isDead) {
+    const image = lj.getImage("sprite.png");
+    paintRoom(image, true);
+    if (!isDead) drawSprite(image, spriteMap["!"], ...tile);
   }
 
   function paintWin() {
-    const emptyRoom = [
-      ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"], //
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"],
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"], //
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"],
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"], //
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"],
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"], //
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"],
-      ["#", " ", " ", " ", " ", " ", " ", " ", " ", " ", "#"], //
-      ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"],
-    ];
-
-    const spriteImage = lj.getImage("sprite.png");
-
-    const tile = [5, 2];
-
-    // Paint scene
-    for (let rowCtr = 0; rowCtr < 11; rowCtr++) {
-      for (let colCtr = 0; colCtr < 11; colCtr++) {
-        lj.context.save();
-        const tileId = spriteMap[emptyRoom[colCtr][rowCtr]];
-        const sourceX = Math.floor(tileId[1]) * 32;
-        const sourceY = Math.floor(tileId[0]) * 32;
-        lj.context.drawImage(
-          spriteImage,
-          sourceX,
-          sourceY,
-          32,
-          32,
-          colCtr * 32,
-          rowCtr * 32,
-          32,
-          32
-        );
-        lj.context.restore();
+    const image = lj.getImage("sprite.png");
+    for (let y = 0; y < 11; y++) {
+      for (let x = 0; x < 11; x++) {
+        const wall = x === 0 || y === 0 || x === 10 || y === 10;
+        drawSprite(image, wall ? spriteMap["#"] : floor, x, y);
       }
     }
+    drawSprite(image, spriteMap["!"], 5, 2);
 
     lj.context.save();
-    lj.context.drawImage(
-      spriteImage,
-      8 * 32,
-      0 * 32,
-      32,
-      32,
-      tile[0] * 32,
-      tile[1] * 32,
-      32,
-      32
-    );
-    lj.context.restore();
-
     lj.context.font = "50px serif";
     lj.context.fillStyle = "#FFA500";
     lj.context.fillText("You win!", 80, 150);
     lj.context.font = "14px serif";
     lj.context.fillStyle = "#FFFFFF";
     lj.context.fillText("You are a LEGENDARY warrior", 80, 200);
+    lj.context.restore();
+  }
+
+  function win() {
+    lj.battleLog.gameComplete();
+    gameOverTimer = setTimeout(() => {
+      paintWin();
+      lj.hero.ascend();
+    }, 300);
   }
 
   function paintGameOver(tile) {
-    const spriteImage = lj.getImage("sprite.png");
-
-    // Paint scene
-    for (let rowCtr = 0; rowCtr < 11; rowCtr++) {
-      for (let colCtr = 0; colCtr < 11; colCtr++) {
-        lj.context.save();
-        lj.context.drawImage(
-          spriteImage,
-          currentTiles[rowCtr][colCtr][0],
-          currentTiles[rowCtr][colCtr][1],
-          32,
-          32,
-          colCtr * 32,
-          rowCtr * 32,
-          32,
-          32
-        );
-        lj.context.restore();
-      }
-    }
-
-    // Paint dead hero
-    lj.context.save();
-    lj.context.drawImage(
-      spriteImage,
-      15 * 32,
-      0 * 32,
-      32,
-      32,
-      tile[0] * 32,
-      tile[1] * 32,
-      32,
-      32
-    );
-    lj.context.restore();
+    const image = lj.getImage("sprite.png");
+    paintRoom(image, false);
+    drawSprite(image, [0, 15], ...tile);
   }
 
   // Called to remove monster or chest, when hero is standing on it
@@ -310,7 +204,7 @@ lj.scene = (() => {
     enter,
     exit,
     paint,
-    paintWin,
+    win,
     eraseTileItem,
     levelUp,
     reset,

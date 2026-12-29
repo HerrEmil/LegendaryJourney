@@ -143,13 +143,7 @@ lj.hero.gear = {
     },
     add(item) {
       this.slots[item.slot] = item;
-      if (this.fullLegendarySet()) {
-        lj.battleLog.gameComplete();
-        setTimeout(() => {
-          lj.scene.paintWin();
-          lj.hero.ascend();
-        }, 300);
-      }
+      if (this.fullLegendarySet()) lj.scene.win();
     },
   },
 };
